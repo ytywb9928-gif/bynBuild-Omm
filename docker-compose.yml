@@ -1,0 +1,27 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: noor
+      POSTGRES_USER: noor
+      POSTGRES_PASSWORD: change_me_db_password
+    volumes: ["noor_db:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U noor -d noor"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  api:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://noor:change_me_db_password@db:5432/noor
+      SECRET_KEY: change_me_to_a_long_random_secret
+      UPLOAD_DIR: /srv/uploads
+      CORS_ORIGINS: '*'
+    ports: ["8000:8000"]
+    volumes: ["noor_uploads:/srv/uploads"]
+    depends_on:
+      db: {condition: service_healthy}
+volumes:
+  noor_db:
+  noor_uploads:
