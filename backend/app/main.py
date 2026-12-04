@@ -64,10 +64,12 @@ def login(data:Login,s:Session=Depends(db)):
     if not u or not pwd.verify(data.password,u.password_hash): raise HTTPException(401,'بيانات الدخول غير صحيحة')
     return {'access_token':token_for(u),'token_type':'bearer','user':{'id':u.id,'username':u.username}}
 
+AUTO_PUBLISH=os.getenv('AUTO_PUBLISH','true').lower()=='true'
 def text_screen(text:str):
     # Lightweight first-pass rules only; this is NOT an AI classifier.
     patterns=[r'\b(?:porn|xxx|nude|nudes)\b',r'\b(?:kill yourself|go die)\b']
     if any(re.search(p,text,re.I) for p in patterns): return 'UNDER_REVIEW','قد يتضمن النص محتوى جنسياً أو إساءة؛ يلزم تحقق بشري.'
+    if AUTO_PUBLISH: return 'APPROVED','نُشر تلقائياً.'
     return 'UNDER_REVIEW','بانتظار المراجعة قبل النشر. لا يعتمد هذا الإصدار على فحص آلي قطعي.'
 @app.post('/posts')
 def create_post(data:TextPost,u:User=Depends(current_user),s:Session=Depends(db)):
@@ -84,7 +86,7 @@ def create_media(text:str=Form(''),file:UploadFile=File(...),u:User=Depends(curr
             size+=len(chunk)
             if size>100*1024*1024: dest.unlink(missing_ok=True); raise HTTPException(413,'الحد الأقصى 100 ميغابايت')
             out.write(chunk)
-    p=Post(user_id=u.id,text=text,media_path=str(dest),media_type=allowed[file.content_type],status='UNDER_REVIEW',reason='الوسائط محجوبة عن الجمهور حتى المراجعة البشرية.')
+    p=Post(user_id=u.id,text=text,media_path=str(dest),media_type=allowed[file.content_type],status='APPROVED' if AUTO_PUBLISH else 'UNDER_REVIEW',reason='نُشر تلقائياً.' if AUTO_PUBLISH else 'الوسائط محجوبة عن الجمهور حتى المراجعة البشرية.')
     s.add(p); s.commit(); s.refresh(p); return {'id':p.id,'status':p.status,'reason':p.reason}
 @app.get('/posts/feed')
 def feed(s:Session=Depends(db),u:User=Depends(current_user)):

@@ -9,6 +9,8 @@ services:
     envVars:
       - key: SECRET_KEY
         generateValue: true
+      - key: AUTO_PUBLISH
+        value: "true"
       - key: CORS_ORIGINS
         value: "*"
       - key: ADMIN_EMAIL
