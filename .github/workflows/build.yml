@@ -39,14 +39,16 @@ jobs:
             }
           }
           EOF
+      - name: Read server URL
+        run: |
+          URL=$(grep -v '^[[:space:]]*#' server_url.txt | head -n1 | tr -d '[:space:]')
+          echo "API_BASE=$URL" >> "$GITHUB_ENV"
+          if [ -z "$URL" ]; then echo "::warning::server_url.txt is empty - app will have no default server"; fi
       - name: Build APK
-        run: flutter build apk --release
-      - name: Build AAB
-        run: flutter build appbundle --release
+        run: flutter build apk --release --dart-define=API_BASE=$API_BASE
       - uses: actions/upload-artifact@v4
         with:
           name: noor-android-release
           path: |
             build/app/outputs/flutter-apk/app-release.apk
-            build/app/outputs/bundle/release/app-release.aab
           if-no-files-found: error
